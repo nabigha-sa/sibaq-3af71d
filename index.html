@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سباق نابغة</title>
+<meta name="claude:search" content="لوح سباق حيّ لطلاب برنامج نابغة: مضمار عمودي لكل طالب فيه حارة وسيارة تصعد نحو خط النهاية كلما جمع نقاطًا وتنزل عند الخصم. في شاشة المعلم أمام اسم كل طالب بنود الإضافة والخصم بنقاطها، يضغطها المعلم فتُحسب فورًا وتتحرك السيارة، ويضيف المعلم بنودًا جديدة. يشبه لوحة الصدارة وسباق السيارات على شاشة القاعة.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: حماس ملعب مدرسي، يُقرأ من آخر القاعة
+   IDEA: مضمار سباق عمودي يُرى من الأعلى، لكل طالب حارة وسيارة تصعد
+   PICTURE: المضمار نفسه: خط البداية أسفل وعلم النهاية المربّع أعلى، ولوحة الاسم بلون الطالب تحت حارته
+   COLOUR+TYPE: أزرق نابغة وكحليّها وذهبها على أبيض؛ Baloo Bhaijaan 2 للأسماء والأرقام، IBM Plex Sans Arabic للنص
+   LAYOUT: رأس قصير، سطر أرقام، ثم المضمار يملأ الشاشة؛ شاشة المعلم صف لكل طالب وبنوده أمام اسمه */
+:root{color-scheme:light;--blue:#135BB2;--navy:#0A2F5E;--gold:#E0AD16;--amber:#A36608;--cream:#F3F7F8;--ink:#0E1E33;--muted:#5B6B80;--line:#D5DFEB;--red:#C23A2B;--green:#17804A;--hd:"Baloo Bhaijaan 2","IBM Plex Sans Arabic",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:12px max(3vw,14px);background:#fff;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:14px;flex:1 1 280px}
+.brand img{height:54px;width:auto}
+h1{font:700 clamp(26px,3vw,40px)/1.05 var(--hd);color:var(--navy);margin:0}
+.sub{color:var(--muted);font-size:14px;margin:4px 0 0}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:600;text-decoration:none;cursor:pointer}
+nav a[aria-current=page]{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.warn{color:var(--red);border-color:#EBC3BE}
+.gate{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:0;padding:10px max(3vw,14px);background:#EAF1FB;border-bottom:1px solid #B9CDEA}
+.gate b{font:700 18px var(--hd);color:var(--navy)}.gate input{width:160px}.gate .msg{margin:0}
+.demo{margin:0;padding:8px max(3vw,14px);background:#FFF4CC;color:#6B4A00;font-size:14px}
+/* اللوح */
+.stats{display:flex;flex-wrap:wrap;gap:10px 0;padding:14px max(3vw,14px) 2px}
+.st{padding-inline:clamp(14px,2.4vw,34px);border-inline-start:1px solid var(--line)}
+.st:first-child{padding-inline-start:0;border:0}
+.st small{display:block;color:var(--amber);font-weight:600;font-size:14px}
+.st b{font:700 clamp(22px,2.4vw,34px)/1.15 var(--hd);color:var(--navy)}
+.st span{color:var(--muted);font-size:15px;margin-inline-start:8px;white-space:nowrap}
+.track{--ax:46px;--F:18px;display:grid;grid-template-columns:var(--ax) minmax(0,1fr) var(--ax);align-items:start;margin:10px max(2vw,10px) 14px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.axis{position:relative;height:var(--rh,520px)}
+.axis span{position:absolute;inset-inline:0;text-align:center;bottom:calc(var(--f)*(100% - var(--F) - var(--ch,60px)));transform:translateY(50%);font:600 12px/1 var(--hd);color:var(--muted);white-space:nowrap}
+.axis span.mj{font-size:16px;font-weight:800;color:var(--navy)}
+.axis .end{bottom:auto;top:0;transform:none;height:var(--F);display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--navy)}
+.lanes{display:grid;grid-template-columns:repeat(var(--n,1),minmax(72px,1fr));overflow-x:auto}
+.lane{display:flex;flex-direction:column;border-inline-start:1px solid #E1E8F1}
+.lane:first-child{border-inline-start:0}
+.road{position:relative;height:var(--rh,520px);background-color:#fff;background-image:linear-gradient(to top,transparent calc(100% - var(--F) - var(--ch,60px)),#FFF9E3 0)}
+.lane:nth-child(even) .road{background-color:#F6F9FC}
+.lane.lead .road{background-color:#FFFAEA}
+.road::before{content:"";position:absolute;inset:0 0 auto;height:var(--F);background:repeating-conic-gradient(var(--navy) 0 25%,#fff 0 50%) 0 0/12px 12px}
+.road::after{content:"";position:absolute;inset:auto 0 0;height:4px;background:var(--navy)}
+.gr{position:absolute;inset-inline:0;bottom:0;height:calc(100% - var(--F) - var(--ch,60px));border-top:2px solid var(--gold);background:repeating-linear-gradient(to top,#B4C4D8 0 1.5px,transparent 1.5px var(--maj,20%)),repeating-linear-gradient(to top,#E5ECF4 0 1px,transparent 1px var(--step,2%))}
+.car{position:absolute;left:50%;bottom:calc(var(--p,0)*(100% - var(--F) - var(--ch,60px)));width:var(--cw,28px);height:var(--ch,60px);transform:translateX(-50%);transition:bottom 1.8s cubic-bezier(.22,.8,.25,1);z-index:1}
+.car svg{display:block;width:100%;height:100%;overflow:visible}
+.no{position:absolute;left:50%;top:66%;transform:translate(-50%,-50%);width:60%;aspect-ratio:1;border-radius:50%;background:#fff;color:var(--navy);display:grid;place-items:center;font:800 calc(var(--cw,28px)*.34)/1 var(--hd);font-style:normal}
+.car.boost::after{content:"";position:absolute;top:100%;left:24%;width:52%;height:70%;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 7px);opacity:0;animation:trail 1.8s ease-out}
+@keyframes trail{12%{opacity:.55}100%{opacity:0;transform:translateY(40%)}}
+.car.hit{animation:hit .8s}
+.car.hit svg{filter:drop-shadow(0 0 5px rgba(194,58,43,.85))}
+@keyframes hit{20%,60%{transform:translateX(-50%) rotate(-8deg)}40%,80%{transform:translateX(-50%) rotate(8deg)}}
+.pop{position:absolute;left:50%;transform:translateX(-50%);font:800 clamp(15px,1.6vw,22px)/1 var(--hd);color:var(--blue);white-space:nowrap;pointer-events:none;z-index:2;animation:pop 2s ease-out forwards}
+.pop.neg{color:var(--red)}
+@keyframes pop{0%{opacity:0;translate:0 10px}15%{opacity:1;translate:0 0}75%{opacity:1}100%{opacity:0;translate:0 -36px}}
+.plate{container-type:inline-size;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px 10px;text-align:center}
+.plate .rk{width:28px;height:28px;border-radius:50%;background:#fff;color:var(--navy);display:grid;place-items:center;font:800 15px/1 var(--hd);margin-bottom:3px}
+.lane[data-rk="1"] .rk{background:var(--gold);color:#fff;box-shadow:0 0 0 2px #fff}
+.lane[data-rk="2"] .rk{background:#97A3B4;color:#fff;box-shadow:0 0 0 2px #fff}
+.lane[data-rk="3"] .rk{background:#C47F3E;color:#fff;box-shadow:0 0 0 2px #fff}
+.plate .nm,.plate .fm{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plate .nm{font:800 min(22px,19cqw)/1.15 var(--hd)}
+.plate .fm{font:600 min(14px,13cqw)/1.25 "IBM Plex Sans Arabic";opacity:.92}
+.plate .sc{font:800 min(26px,23cqw)/1.15 var(--hd);font-variant-numeric:tabular-nums;margin-top:2px}
+.plate .tg{font:700 min(13px,13cqw)/1.2 "IBM Plex Sans Arabic";min-height:16px;white-space:nowrap}
+.empty{padding:48px 20px;text-align:center;color:var(--muted);font-size:18px}
+.empty a{color:var(--blue);font-weight:600}
+.how{margin:0 max(2vw,10px) 24px;color:var(--muted);font-size:14px}
+.toast{position:fixed;top:12px;left:50%;transform:translate(-50%,-160%);max-width:calc(100vw - 24px);background:var(--blue);color:#fff;padding:12px 26px;border-radius:999px;font:700 clamp(18px,2vw,26px)/1.3 var(--hd);transition:transform .45s cubic-bezier(.2,.8,.2,1);z-index:9;text-align:center}
+.toast.on{transform:translate(-50%,0)}
+/* شاشة المعلم والإعداد */
+.wrap{max-width:1120px;margin:0 auto;padding:8px max(3vw,14px) 96px}
+h2{font:700 22px/1.2 var(--hd);color:var(--navy);margin:26px 0 10px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h2 small{font:500 14px "IBM Plex Sans Arabic";color:var(--muted)}
+.ilist{display:flex;flex-wrap:wrap;gap:8px}
+.ic{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:2px 4px 2px 14px;border-radius:999px;border:1px solid;background:#fff;font-weight:600}
+.ic.plus{border-color:#B9CDEA;color:var(--navy)}.ic.plus b{color:var(--blue)}
+.ic.minus{border-color:#EBC3BE;color:#6E211A}.ic.minus b{color:var(--red)}
+.ic b{font:800 18px/1 var(--hd)}
+.ic .x{min-height:32px;padding:0 10px}
+.srow{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;padding:12px 0;border-top:1px solid var(--line)}
+.srow:last-child{border-bottom:1px solid var(--line)}
+.mini{position:relative;flex:none;width:30px;height:66px;border-radius:6px;background:#EEF3F9;overflow:hidden}
+.mini::before{content:"";position:absolute;inset:0 0 auto;height:7px;background:repeating-conic-gradient(var(--navy) 0 25%,#fff 0 50%) 0 0/7px 7px}
+.mc{position:absolute;left:50%;bottom:calc(var(--p,0)*(100% - 7px - 30px));width:14px;height:30px;transform:translateX(-50%);color:var(--c);transition:bottom 1.4s cubic-bezier(.22,.8,.25,1)}
+.mc svg{display:block;width:100%;height:100%}
+.who{flex:0 0 200px;display:flex;flex-direction:column;line-height:1.25}
+.who b{font:800 20px/1.2 var(--hd)}
+.who .pt{font:700 16px/1.3 var(--hd);color:var(--navy)}
+.who small{font-size:13px;font-weight:600;color:var(--green);min-height:16px}
+.srow.up .pt{animation:up 1.2s}.srow.down .pt{animation:down 1.2s}
+@keyframes up{0%,40%{color:var(--blue);transform:scale(1.15)}}
+@keyframes down{0%,40%{color:var(--red);transform:scale(1.15)}}
+.who .pt{transform-origin:right center;display:inline-block}
+.ib{flex:1 1 420px;display:flex;flex-wrap:wrap;gap:6px}
+.it{min-height:44px;padding:6px 12px;border-radius:10px;border:1px solid;background:#fff;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap}
+.it b{font:800 18px/1 var(--hd);margin-inline-end:5px}
+.it.plus{border-color:#B9CDEA;color:var(--navy)}.it.plus b{color:var(--blue)}
+.it.minus{border-color:#EBC3BE;color:#6E211A}.it.minus b{color:var(--red)}
+.it.plus:active{background:#E8F0FB}.it.minus:active{background:#FBECEA}
+.it:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+input,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px}
+input[type=number]{width:110px}
+.row input:not([type=number]){flex:1 1 180px}
+textarea{width:100%;min-height:120px;resize:vertical}
+.msg{min-height:24px;margin:10px 0 0;font-weight:600}
+.msg.good{color:var(--green)}.msg.err{color:var(--red)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line)}
+td{padding:8px 10px;border-top:1px solid #E6EDF5}
+td.num{font:700 18px var(--hd);text-align:left;white-space:nowrap}
+.pos{color:var(--blue)}.neg{color:var(--red)}
+.tm{color:var(--muted);white-space:nowrap;font-size:14px}
+.x{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer;white-space:nowrap}
+.x[data-arm]{color:#fff;background:var(--red);border-color:var(--red)}
+.muted{color:var(--muted)}
+.list .row{margin-top:6px;flex-wrap:nowrap}
+.list .row input:not([type=number]){flex:1 1 0}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.snack{position:fixed;bottom:16px;left:50%;transform:translate(-50%,160%);display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);padding:10px 12px 10px 22px;border-radius:14px;background:var(--navy);color:#fff;font-weight:600;transition:transform .35s cubic-bezier(.2,.8,.2,1);z-index:9}
+.snack.on{transform:translate(-50%,0)}
+.snack.err{background:var(--red)}
+.snack button{min-height:40px;padding:0 16px;border-radius:999px;border:0;background:#fff;color:var(--navy);font-weight:700;cursor:pointer;white-space:nowrap}
+@media(max-width:600px){.brand img{height:42px}.st{flex:1 1 30%;padding-inline:10px}.st b{font-size:19px}.st span{display:block;margin:0;font-size:13px}
+  .track{--ax:30px}.axis span:not(.mj):not(.end){display:none}.axis span.mj{font-size:12px}#fs{display:none}nav{width:100%}nav a{flex:1}
+  .who{flex:1 1 0}.ib{flex-basis:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .it{white-space:normal;padding:6px 3px;font-size:13px;line-height:1.25;text-align:center;min-height:58px}.it b{display:block;margin:0 0 3px;font-size:19px}}
+@media(prefers-reduced-motion:reduce){.car,.mc,.toast,.snack{transition:none}.car.boost::after,.car.hit,.pop,.srow .pt{animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="car" viewBox="0 0 34 72"><g transform="translate(34,0) rotate(90)">
+  <rect x="9" y="0" width="14" height="7" rx="2.5" fill="#1B2533"/><rect x="9" y="27" width="14" height="7" rx="2.5" fill="#1B2533"/>
+  <rect x="47" y="0" width="15" height="7" rx="2.5" fill="#1B2533"/><rect x="47" y="27" width="15" height="7" rx="2.5" fill="#1B2533"/>
+  <path d="M1 17C1 12.6 5 10.2 10 9.6L25 7.5H58C63 7.5 66 9.6 66 13V21C66 24.4 63 26.5 58 26.5H25L10 24.4C5 23.8 1 21.4 1 17Z" fill="currentColor"/>
+  <path d="M1 17C1 12.6 5 10.2 10 9.6L19 8.4V25.6L10 24.4C5 23.8 1 21.4 1 17Z" fill="#fff" opacity=".22"/>
+  <rect x="4" y="15.6" width="20" height="2.8" rx="1.4" fill="#fff" opacity=".8"/>
+  <path d="M30 11.2H43.5C46.5 11.2 48.5 13.4 48.5 17S46.5 22.8 43.5 22.8H30C27.8 22.8 26.5 20.6 26.5 17S27.8 11.2 30 11.2Z" fill="#0A2F5E" opacity=".88"/>
+  <rect x="64.5" y="4.5" width="6.5" height="25" rx="2" fill="#0A2F5E"/></g>
+</symbol></svg>
+
+<header class="top">
+  <div class="brand"><img src="logo.png" alt="نابغة"><div><h1 id="title">سباق نابغة</h1><p class="sub" id="sub">جارٍ التحميل…</p></div></div>
+  <nav aria-label="أقسام اللوح"><a href="#board">اللوح</a><a href="#record">المعلم</a><a href="#setup">الإعداد</a><button type="button" class="btn" id="fs">ملء الشاشة</button></nav>
+</header>
+<form class="gate" id="gate" hidden><b>رمز المعلم</b><input id="g-pin" type="password" inputmode="numeric" autocomplete="off" aria-label="رمز المعلم"><button type="submit" class="btn pri">دخول</button><span class="msg" id="g-msg" role="status"></span></form>
+<p class="demo" id="demo" hidden>معاينة بأسماء ونقاط تجريبية. افتح اللوح وأنت مسجّل الدخول لترى طلابك.</p>
+
+<main id="v-board">
+  <div class="stats" aria-live="polite">
+    <div class="st"><small>في الصدارة</small><b id="st-lead">—</b><span id="st-lead-p"></span></div>
+    <div class="st"><small>الأكثر تقدمًا اليوم</small><b id="st-fast">—</b><span id="st-fast-p"></span></div>
+    <div class="st"><small>وصلوا خط النهاية</small><b id="st-fin">0</b></div>
+  </div>
+  <div class="track" id="track">
+    <div class="axis" id="ax-r" aria-hidden="true"></div>
+    <div class="lanes" id="lanes" role="list"></div>
+    <div class="axis" id="ax-l" aria-hidden="true"></div>
+  </div>
+  <p class="empty" id="empty" hidden>لا طلاب في السباق بعد. أضف أسماءهم من <a href="#setup">الإعداد</a>.</p>
+  <p class="how" id="how"></p>
+</main>
+
+<main id="v-record" class="wrap" hidden>
+  <h2>البنود <small>تظهر أمام اسم كل طالب</small></h2>
+  <div class="ilist" id="ilist"></div>
+  <div class="row"><input id="n-name" placeholder="اسم البند الجديد" aria-label="اسم البند الجديد"><input type="number" id="n-pts" min="1" inputmode="numeric" placeholder="النقاط" aria-label="نقاط البند"><button type="button" class="btn pri" id="n-plus">+ بند إضافة</button><button type="button" class="btn warn" id="n-minus">− بند خصم</button></div>
+  <p class="msg" id="i-msg" role="status"></p>
+  <h2>الطلاب <small>اضغط البند أمام اسم الطالب فيُحسب له فورًا وتتحرك سيارته</small></h2>
+  <div id="rows"></div>
+  <p class="muted" id="rows-empty" hidden>لا طلاب بعد. أضفهم من <a href="#setup">الإعداد</a>.</p>
+  <h2>سجل اليوم</h2>
+  <table><tbody id="log"></tbody></table>
+</main>
+
+<main id="v-setup" class="wrap" hidden>
+  <h2>السباق</h2>
+  <div class="row"><input id="s-title" aria-label="اسم السباق" placeholder="اسم السباق"><label>خط النهاية <input type="number" id="s-target" min="50" step="50" aria-label="نقاط خط النهاية"></label><button type="button" class="btn pri" id="s-save">حفظ</button></div>
+  <p class="msg" id="s-msg" role="status"></p>
+  <div class="row"><span class="muted" id="s-start"></span><button type="button" class="btn warn" id="s-round">بدء جولة جديدة</button></div>
+  <h2>الطلاب <small id="s-count"></small></h2>
+  <div class="list" id="s-list"></div>
+  <h2>إضافة طلاب <small>اسم في كل سطر</small></h2>
+  <textarea id="s-new" aria-label="أسماء الطلاب الجدد"></textarea>
+  <div class="row"><button type="button" class="btn pri" id="s-add">إضافة</button></div>
+  <p class="msg" id="st-msg" role="status"></p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<div class="snack" id="snack" role="status"><span id="snack-t"></span><button type="button" id="snack-undo">تراجع</button></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmt = n => Math.round(n || 0).toLocaleString('en-US');
+const sgn = v => v > 0 ? '+' + v : v < 0 ? '−' + (-v) : '0';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const day0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d; };
+const dateAr = ms => new Date(ms).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ORD = ['أولًا', 'ثانيًا', 'ثالثًا', 'رابعًا', 'خامسًا', 'سادسًا', 'سابعًا', 'ثامنًا', 'تاسعًا', 'عاشرًا'];
+const COLORS = ['#135BB2', '#E0AD16', '#17804A', '#D9541E', '#0A2F5E', '#1F9E8C', '#A36608', '#C23A2B',
+  '#4A63C8', '#7C8B1F', '#2B9BD8', '#7A5230', '#3D4B5C', '#E07B39', '#0E6F7E', '#6B7A8F'];
+const lum = c => [[.299, 1], [.587, 3], [.114, 5]].reduce((a, [w, i]) => a + w * parseInt(c.slice(i, i + 2), 16) / 255, 0);
+const inkOn = c => lum(c) > .55 ? '#0A2F5E' : '#fff';
+// البنود المعتمدة (8 ديسمبر 2026)؛ تُستعمل حتى يحفظ المعلم بنوده في القاعدة
+const DEF_ITEMS = [{ n: 'حفظ متقن', v: 20 }, { n: 'مراجعة متقنة', v: 10 }, { n: 'مشاركة مميزة', v: 10 }, { n: 'انضباط اليوم كاملًا', v: 10 }, { n: 'مساعدة زميل', v: 10 },
+  { n: 'تأخر', v: -10 }, { n: 'إخلال بالنظام', v: -10 }, { n: 'عدم إحضار الأدوات', v: -10 }];
+const R = { students: [], entries: [], settings: {} };
+const S = { db: null, demo: false, ready: false, last: [], known: null };
+const cfg = () => ({ title: R.settings.title || 'سباق نابغة', target: Math.max(50, +R.settings.target || 500), start: +R.settings.start || 0,
+  items: Array.isArray(R.settings.items) && R.settings.items.length ? R.settings.items : DEF_ITEMS });
+const sorted = () => [...R.students].sort((a, b) => (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(String(b.name), 'ar'));
+const nameOf = id => R.students.find(s => s.id === id)?.name || 'طالب محذوف';
+
+function standings(){
+  const { target, start } = cfg(), t0 = day0();
+  const m = new Map(sorted().map((s, i) => [s.id, { id: s.id, name: s.name || '', color: COLORS[i % COLORS.length], pts: 0, today: 0, fin: 0, i }]));
+  R.entries.filter(e => (e.at || 0) >= start).sort((a, b) => a.at - b.at).forEach(e => {
+    const s = m.get(e.sid); if (!s) return;
+    s.pts += +e.pts || 0; if (e.at >= t0) s.today += +e.pts || 0;
+    if (s.pts < target) s.fin = 0; else if (!s.fin) s.fin = e.at;
+  });
+  const L = [...m.values()].sort((a, b) => (!!b.fin - !!a.fin) || (a.fin && b.fin ? a.fin - b.fin : 0) || b.pts - a.pts || a.i - b.i);
+  let f = 0;
+  L.forEach((s, k) => { const p = L[k - 1]; s.rank = p && !s.fin && !p.fin && p.pts === s.pts ? p.rank : k + 1; if (s.fin) s.ord = ORD[f++] || ''; });
+  return L;
+}
+
+// اللوح: الحارات بترتيب الطلاب الثابت، والسيارة تصعد بالنقاط
+const lanes = new Map();
+function renderBoard(){
+  const { target } = cfg(), L = standings(), by = new Map(L.map(s => [s.id, s])), box = $('lanes'), tr = $('track');
+  $('empty').hidden = !(S.ready && !L.length); tr.hidden = !L.length;
+  const lead = L[0]?.pts > 0 ? L[0] : null, best = [...L].sort((a, b) => b.today - a.today)[0], fast = best?.today > 0 ? best : null;
+  $('st-lead').textContent = lead ? lead.name : '—'; $('st-lead-p').textContent = lead ? fmt(lead.pts) + ' نقطة' : '';
+  $('st-fast').textContent = fast ? fast.name : '—'; $('st-fast-p').textContent = fast ? '+' + fmt(fast.today) + ' اليوم' : '';
+  $('st-fin').textContent = L.filter(s => s.fin).length + ' من ' + L.length;
+  const gap = target <= 600 ? 50 : 100, marks = [];
+  for (let v = gap; v < target; v += gap) marks.push(`<span class="${v % 100 ? '' : 'mj'}" style="--f:${v / target}">${fmt(v)}</span>`);
+  const ax = `<span class="end">النهاية</span><span class="mj" style="--f:1">${fmt(target)}</span>${marks.join('')}<span style="--f:0">البداية</span>`;
+  $('ax-r').innerHTML = ax; $('ax-l').innerHTML = ax;
+  tr.style.setProperty('--step', (1000 / target) + '%'); tr.style.setProperty('--maj', (10000 / target) + '%');
+  tr.style.setProperty('--n', Math.max(L.length, 1)); box.style.setProperty('--n', Math.max(L.length, 1));
+  $('how').textContent = `كل طالب يبدأ من خط البداية أسفل، وسيارته تصعد بكل نقطة يكسبها وتنزل عند الخصم. من يجمع ${fmt(target)} نقطة يصل خط النهاية.`;
+  for (const [id, el] of lanes) if (!by.has(id)){ el.remove(); lanes.delete(id); }
+  sorted().forEach(st => {
+    const s = by.get(st.id); let el = lanes.get(s.id), fresh = false;
+    if (!el){
+      fresh = true; el = document.createElement('div'); el.className = 'lane'; el.setAttribute('role', 'listitem');
+      el.innerHTML = '<div class="road"><div class="gr"></div><div class="car"><svg viewBox="0 0 34 72" aria-hidden="true"><use href="#car"/></svg><i class="no"></i></div></div><div class="plate"><b class="rk"></b><span class="nm"></span><span class="fm"></span><span class="sc"></span><small class="tg"></small></div>';
+      lanes.set(s.id, el);
+    }
+    const q = c => el.querySelector(c), car = q('.car'), pl = q('.plate');
+    const [first, ...rest] = s.name.split(' ');
+    el.classList.toggle('lead', s.rank === 1 && s.pts > 0);
+    el.dataset.rk = s.rank <= 3 && s.pts > 0 ? s.rank : '';
+    pl.style.background = s.color; pl.style.color = inkOn(s.color);
+    q('.rk').textContent = s.rank; q('.nm').textContent = first; q('.fm').textContent = rest.join(' '); q('.sc').textContent = fmt(s.pts); q('.no').textContent = s.rank;
+    q('.tg').textContent = s.fin ? 'وصل ' + s.ord : s.today > 0 ? '+' + fmt(s.today) + ' اليوم' : s.today < 0 ? sgn(s.today) + ' اليوم' : '';
+    el.setAttribute('aria-label', `${s.rank}. ${s.name}: ${fmt(s.pts)} نقطة`);
+    car.style.color = s.color;
+    const p = clamp01(s.pts / target), prev = el.dataset.pts;
+    if (prev !== undefined && +prev !== s.pts && !reduce){
+      const d = s.pts - +prev, k = d > 0 ? 'boost' : 'hit';
+      car.classList.remove('boost', 'hit'); void car.offsetWidth; car.classList.add(k);
+      clearTimeout(car._t); car._t = setTimeout(() => car.classList.remove(k), 1900);
+      const pop = document.createElement('span'); pop.className = 'pop' + (d < 0 ? ' neg' : ''); pop.textContent = sgn(d);
+      pop.style.bottom = `calc(${p} * (100% - var(--F) - var(--ch)) + var(--ch) + 4px)`;
+      q('.road').appendChild(pop); setTimeout(() => pop.remove(), 2100);
+    }
+    el.dataset.pts = s.pts;
+    if (fresh) setTimeout(() => car.style.setProperty('--p', p), 80); else car.style.setProperty('--p', p);
+    box.appendChild(el);
+  });
+  fit();
+}
+function fit(){
+  const tr = $('track'); if (!tr.offsetParent || !lanes.size) return;
+  const box = $('lanes'), lw = Math.max(72, box.clientWidth / lanes.size);
+  const cw = Math.round(Math.max(22, Math.min(44, lw * .46))), ch = Math.round(cw * 72 / 34);
+  const plate = box.querySelector('.plate')?.offsetHeight || 120, top = tr.getBoundingClientRect().top + scrollY;
+  tr.style.setProperty('--cw', cw + 'px'); tr.style.setProperty('--ch', ch + 'px');
+  tr.style.setProperty('--rh', Math.max(380, Math.min(1100, innerHeight - top - plate - 36)) + 'px');
+}
+
+function toast(txt){
+  const t = $('toast'); t.textContent = txt; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 4500);
+}
+function snack(txt, err){
+  const s = $('snack'); $('snack-t').textContent = txt; s.classList.toggle('err', !!err); $('snack-undo').hidden = !!err || !S.last.length;
+  s.classList.add('on'); clearTimeout(snack.h); snack.h = setTimeout(() => s.classList.remove('on'), err ? 5000 : 7000);
+}
+// على اللوح يُعلن الكسب فقط؛ الخصم يظهر بحركة السيارة دون اسم الطالب
+function onEntries(list){
+  const fresh = S.known ? list.filter(e => !S.known.has(e.id) && e.pts > 0 && e.at > Date.now() - 30 * 60000) : [];
+  S.known = new Set(list.map(e => e.id)); R.entries = list; sync();
+  if (fresh.length && view() === 'board'){
+    const e = fresh[fresh.length - 1], names = [...new Set(fresh.filter(x => x.label === e.label).map(x => nameOf(x.sid)))];
+    toast(`${sgn(e.pts)} ${e.label} · ${names.length > 2 ? names.slice(0, 2).join('، ') + ' و' + (names.length - 2) + ' غيرهم' : names.join(' و')}`);
+  }
+}
+
+// شاشة المعلم: صف لكل طالب، وبنوده أمام اسمه
+const rows = new Map();
+function renderRecord(){
+  const { target, items } = cfg(), studs = sorted(), by = new Map(standings().map(s => [s.id, s])), box = $('rows');
+  const key = JSON.stringify(items);
+  const btns = items.map((x, i) => `<button type="button" class="it ${x.v > 0 ? 'plus' : 'minus'}" data-it="${i}"><b>${sgn(x.v)}</b>${esc(x.n)}</button>`).join('');
+  $('ilist').innerHTML = items.map((x, i) => `<span class="ic ${x.v > 0 ? 'plus' : 'minus'}">${esc(x.n)} <b>${sgn(x.v)}</b><button type="button" class="x" data-idel="${i}" aria-label="حذف البند ${esc(x.n)}">حذف</button></span>`).join('');
+  $('rows-empty').hidden = !(S.ready && !studs.length);
+  for (const [id, el] of rows) if (!by.has(id)){ el.remove(); rows.delete(id); }
+  studs.forEach(st => {
+    const s = by.get(st.id); let el = rows.get(s.id);
+    if (!el){
+      el = document.createElement('div'); el.className = 'srow'; el.dataset.sid = s.id;
+      el.innerHTML = '<div class="mini" aria-hidden="true"><span class="mc"><svg viewBox="0 0 34 72"><use href="#car"/></svg></span></div><div class="who"><b></b><span class="pt"></span><small></small></div><div class="ib" role="group"></div>';
+      rows.set(s.id, el);
+    }
+    el.style.setProperty('--c', s.color);
+    el.querySelector('.who b').textContent = s.name;
+    el.querySelector('.pt').textContent = fmt(s.pts) + ' نقطة · المركز ' + s.rank;
+    el.querySelector('.who small').textContent = s.fin ? 'وصل خط النهاية ' + s.ord : s.today ? sgn(s.today) + ' اليوم' : '';
+    el.querySelector('.mc').style.setProperty('--p', clamp01(s.pts / target));
+    const ib = el.querySelector('.ib'); ib.setAttribute('aria-label', 'بنود ' + s.name);
+    if (ib.dataset.k !== key){ ib.innerHTML = btns; ib.dataset.k = key; }
+    const prev = el.dataset.pts;
+    if (prev !== undefined && +prev !== s.pts){ el.classList.remove('up', 'down'); void el.offsetWidth; el.classList.add(s.pts > +prev ? 'up' : 'down'); }
+    el.dataset.pts = s.pts; box.appendChild(el);
+  });
+  const log = R.entries.filter(e => e.at >= day0()).sort((a, b) => b.at - a.at);
+  $('log').innerHTML = log.length ? log.map(e => `<tr><td class="tm">${new Date(e.at).toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' })}</td><td>${esc(nameOf(e.sid))}</td><td>${esc(e.label)}</td><td class="num ${e.pts < 0 ? 'neg' : 'pos'}">${sgn(+e.pts)}</td><td><button type="button" class="x" data-del="${esc(e.id)}">حذف</button></td></tr>`).join('')
+    : '<tr><td class="muted">لم يُسجَّل شيء اليوم.</td></tr>';
+}
+
+function renderSetup(){
+  const c = cfg(), act = document.activeElement;
+  if (act !== $('s-title')) $('s-title').value = c.title;
+  if (act !== $('s-target')) $('s-target').value = c.target;
+  $('s-start').textContent = c.start ? 'الجولة الحالية بدأت ' + dateAr(c.start) + '.' : 'الجولة الحالية تحسب كل النقاط من أول تسجيل.';
+  const studs = sorted(); $('s-count').textContent = studs.length + ' طالبًا';
+  if (!$('s-list').contains(act)) $('s-list').innerHTML = studs.map((s, i) => `<div class="row"><span class="dot" style="background:${COLORS[i % COLORS.length]}"></span><input data-sname="${esc(s.id)}" value="${esc(s.name)}" aria-label="اسم الطالب"><button type="button" class="x" data-sdel="${esc(s.id)}">حذف</button></div>`).join('') || '<p class="muted">لا طلاب بعد.</p>';
+}
+
+const VIEWS = ['board', 'record', 'setup'];
+const view = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'board';
+function sync(){
+  const c = cfg(), v = view();
+  $('title').textContent = c.title; document.title = c.title;
+  $('sub').textContent = !S.ready && !S.demo ? 'جارٍ التحميل…' : `خط النهاية ${fmt(c.target)} نقطة` + (c.start ? ' · الجولة من ' + dateAr(c.start) : '');
+  if (v === 'board') renderBoard(); else if (v === 'record') renderRecord(); else renderSetup();
+}
+function route(){
+  const v = view();
+  VIEWS.forEach(x => { $('v-' + x).hidden = x !== v; });
+  document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.hash === '#' + v ? 'page' : 'false'));
+  $('fs').hidden = v !== 'board'; $('gate').hidden = !(S.sheet && v !== 'board' && !pinGet()); sync();
+}
+
+// الكتابة: إلى القاعدة المشتركة، أو إلى الذاكرة في المعاينة التجريبية
+function local(col, id, data){
+  if (col === 'settings'){ R.settings = data || {}; return sync(); }
+  const a = R[col].filter(x => x.id !== id); if (data) a.push({ id, ...data });
+  if (col === 'entries') return onEntries(a);
+  R[col] = a; sync();
+}
+async function put(col, id, data){ if (S.db) return S.db.doc(col + '/' + id).set(data); if (!S.demo) throw { code: 'loading' }; local(col, id, data); }
+async function del(col, id){ if (S.db) return S.db.doc(col + '/' + id).delete(); if (!S.demo) throw { code: 'loading' }; local(col, id, null); }
+const errTxt = e => e?.code === 'loading' ? 'انتظر حتى يكتمل التحميل.' : e?.code === 'pin' ? 'اكتب رمز المعلم أولًا في أعلى الصفحة.' : e?.code === 'read_only' ? 'هذا الرمز للمشاهدة فقط.' : /perm|denied|forbid|auth/i.test(String(e?.code || e?.message || e)) ? 'ليس لديك صلاحية التسجيل. اطلب من صاحب اللوح صلاحية «مساهم».' : 'تعذّر الحفظ، تحقق من الاتصال وأعد المحاولة.';
+function msg(id, txt, cls){ const m = $(id); m.className = 'msg ' + (cls || ''); m.textContent = txt; }
+function armed(b){
+  if (b.dataset.arm) return true;
+  const t = b.textContent; b.dataset.arm = 1; b.textContent = 'اضغط للتأكيد';
+  setTimeout(() => { if (b.isConnected){ delete b.dataset.arm; b.textContent = t; } }, 4000); return false;
+}
+
+$('rows').addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-it]'); if (!b) return;
+  const sid = b.closest('[data-sid]').dataset.sid, x = cfg().items[+b.dataset.it]; if (!x) return;
+  const id = uid(); b.disabled = true;
+  try { await put('entries', id, { sid, pts: +x.v, label: x.n, at: Date.now() }); S.last = [id]; snack(`${sgn(+x.v)} ${x.n} · ${nameOf(sid)}`); }
+  catch (e){ snack(errTxt(e), true); }
+  b.disabled = false;
+});
+$('snack-undo').onclick = async () => {
+  const ids = S.last; S.last = []; if (!ids.length) return;
+  try { await Promise.all(ids.map(id => del('entries', id))); snack('تُرُوجِع عن آخر تسجيل.'); } catch (e){ snack(errTxt(e), true); }
+};
+$('log').addEventListener('click', ev => { const d = ev.target.closest('[data-del]'); if (d && armed(d)) del('entries', d.dataset.del).catch(e => snack(errTxt(e), true)); });
+async function addItem(sign){
+  const n = $('n-name').value.trim(), v = Math.round(Math.abs(+$('n-pts').value));
+  if (!n) return msg('i-msg', 'اكتب اسم البند.', 'err');
+  if (!v) return msg('i-msg', 'اكتب نقاط البند.', 'err');
+  const items = cfg().items.map(x => ({ n: x.n, v: +x.v }));
+  if (items.some(x => x.n === n && Math.sign(x.v) === sign)) return msg('i-msg', 'هذا البند موجود.', 'err');
+  items.push({ n, v: sign * v });
+  try { await put('settings', 'main', { ...R.settings, items }); $('n-name').value = ''; $('n-pts').value = ''; msg('i-msg', `أُضيف «${n}» ${sgn(sign * v)} أمام كل طالب.`, 'good'); }
+  catch (e){ msg('i-msg', errTxt(e), 'err'); }
+}
+$('n-plus').onclick = () => addItem(1);
+$('n-minus').onclick = () => addItem(-1);
+$('ilist').addEventListener('click', async ev => {
+  const d = ev.target.closest('[data-idel]'); if (!d || !armed(d)) return;
+  const items = cfg().items.map(x => ({ n: x.n, v: +x.v })).filter((_, k) => k !== +d.dataset.idel);
+  if (!items.length) return msg('i-msg', 'يبقى بند واحد على الأقل.', 'err');
+  try { await put('settings', 'main', { ...R.settings, items }); msg('i-msg', 'حُذف البند. النقاط المسجلة به سابقًا باقية.', ''); } catch (e){ msg('i-msg', errTxt(e), 'err'); }
+});
+
+$('s-save').onclick = async () => {
+  const title = $('s-title').value.trim() || 'سباق نابغة', target = Math.round(+$('s-target').value);
+  if (!(target >= 50)) return msg('s-msg', 'خط النهاية 50 نقطة على الأقل.', 'err');
+  try { await put('settings', 'main', { ...R.settings, title, target }); msg('s-msg', 'حُفظ.', 'good'); } catch (e){ msg('s-msg', errTxt(e), 'err'); }
+};
+$('s-round').onclick = async ev => {
+  if (!armed(ev.currentTarget)) return;
+  try { await put('settings', 'main', { ...R.settings, start: Date.now() }); msg('s-msg', 'بدأت جولة جديدة: عادت كل السيارات إلى خط البداية، والنقاط السابقة محفوظة.', 'good'); } catch (e){ msg('s-msg', errTxt(e), 'err'); }
+};
+$('v-setup').addEventListener('click', async ev => {
+  const sd = ev.target.closest('[data-sdel]');
+  if (sd && armed(sd)){ try { await del('students', sd.dataset.sdel); msg('st-msg', 'حُذف الطالب من السباق.', ''); } catch (e){ msg('st-msg', errTxt(e), 'err'); } }
+});
+$('v-setup').addEventListener('change', async ev => {
+  const id = ev.target.dataset.sname; if (id == null) return;
+  const s = R.students.find(x => x.id === id), name = ev.target.value.trim();
+  if (!s || !name){ ev.target.value = s?.name || ''; return; }
+  try { const { id: _, ...rest } = s; await put('students', id, { ...rest, name }); msg('st-msg', 'حُفظ الاسم.', 'good'); } catch (e){ msg('st-msg', errTxt(e), 'err'); }
+});
+$('s-add').onclick = async () => {
+  const have = new Set(R.students.map(s => String(s.name).trim()));
+  const names = [...new Set($('s-new').value.split('\n').map(x => x.trim()).filter(Boolean))].filter(x => !have.has(x));
+  if (!names.length) return msg('st-msg', 'اكتب اسمًا جديدًا في كل سطر.', 'err');
+  try { const t = Date.now(); await Promise.all(names.map((name, k) => put('students', uid(), { name, order: t + k }))); $('s-new').value = ''; msg('st-msg', `أُضيف ${names.length === 1 ? names[0] : names.length + ' طلاب'} إلى السباق.`, 'good'); }
+  catch (e){ msg('st-msg', errTxt(e), 'err'); }
+};
+$('fs').onclick = () => { const d = document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen()).catch(() => { $('fs').hidden = true; }); };
+addEventListener('hashchange', route);
+addEventListener('resize', () => { clearTimeout(fit.t); fit.t = setTimeout(fit, 150); });
+
+function demo(){
+  S.demo = true; S.ready = true; $('demo').hidden = false;
+  const names = ['عبدالله سالم', 'محمد خالد', 'يوسف أحمد', 'عمر سعيد', 'خالد فهد', 'إبراهيم علي', 'أنس ماجد', 'سلمان ناصر', 'فيصل عادل', 'حمزة سامي', 'زياد طارق', 'مالك حسن'];
+  const base = [250, 290, 200, 140, 180, 110, 230, 90, 120, 160, 70, 40], today = [20, 30, 10, 0, 20, 10, 40, 10, 0, 20, 0, 10];
+  R.students = names.map((name, i) => ({ id: 'd' + i, name, order: i }));
+  const t = day0(), list = [];
+  names.forEach((_, i) => {
+    list.push({ id: 'a' + i, sid: 'd' + i, pts: base[i], label: 'حفظ متقن', at: t - 86400000 + i * 60000 });
+    if (today[i]) list.push({ id: 'b' + i, sid: 'd' + i, pts: today[i], label: 'مراجعة متقنة', at: t + 8 * 3600000 + i * 60000 });
+  });
+  list.push({ id: 'c1', sid: 'd3', pts: -10, label: 'إخلال بالنظام', at: t + 9 * 3600000 }, { id: 'c2', sid: 'd8', pts: -10, label: 'تأخر', at: t + 9 * 3600000 });
+  S.known = new Set(list.map(e => e.id)); R.entries = list; sync();
+}
+function attach(db){
+  S.db = db; const seen = { s: 0, e: 0, c: 0 };
+  const done = () => { if (seen.s && seen.e && seen.c){ clearTimeout(timer); S.ready = true; } };
+  const timer = setTimeout(() => { S.ready = true; sync(); }, 10000);
+  const fail = () => { clearTimeout(timer); S.ready = true; sync(); };
+  db.collection('students').onSnapshot(q => { R.students = q.docs.map(d => ({ id: d.id, ...d.data() })); seen.s = 1; done(); sync(); }, fail);
+  db.collection('entries').onSnapshot(q => { seen.e = 1; done(); onEntries(q.docs.map(d => ({ id: d.id, ...d.data() }))); }, fail);
+  db.doc('settings/main').onSnapshot(d => { R.settings = d.exists ? { ...d.data() } : {}; seen.c = 1; done(); sync(); }, fail);
+}
+// ---- الرابط العام (GitHub): مخزن جدول Google عبر خادم دوري الحفاظ؛ القراءة مفتوحة والكتابة برمز المعلم ----
+const SHEET_API = 'https://script.google.com/macros/s/AKfycbz9cHRLMEKYl5KuQGkCm_WQQ2_RcbZnSbbZTTjmjNI6wxYCcK_Crzmv_BTPW5CGpw_X/exec';
+const SCHOOL = 'sca530197f9b';  // حساب «سباق نابغة» على الخادم؛ فارغ = معاينة تجريبية
+const PIN_KEY = 'sibaq-pin';
+function pinGet(){ try { return localStorage.getItem(PIN_KEY) || ''; } catch (e){ return ''; } }
+function pinSet(v){ try { v ? localStorage.setItem(PIN_KEY, v) : localStorage.removeItem(PIN_KEY); } catch (e){} }
+const post = body => fetch(SHEET_API, { method: 'POST', body: JSON.stringify({ school: SCHOOL, ...body }) }).then(r => r.json());
+function sheetDb(){
+  const docs = new Map(), subs = []; let since = 0, loaded = false, busy = false, started = false;
+  const snap = (id, d) => ({ id, exists: !!d, data: () => d, metadata: { fromCache: false } });
+  function emit(){
+    for (const s of subs){
+      if (s.doc){ s.cb(snap(s.path.split('/')[1], docs.get(s.path))); continue; }
+      s.cb({ docs: [...docs].filter(([p]) => p.startsWith(s.path + '/')).map(([p, d]) => snap(p.slice(s.path.length + 1), d)) });
+    }
+  }
+  async function poll(){
+    if (busy || document.hidden) return; busy = true;
+    try {
+      // تداخل ٣٠ ثانية حتى لا يفوت تعديلٌ كُتب أثناء القراءة
+      const r = await post({ op: 'list', since: Math.max(0, since - 30000) });
+      if (r.error) throw { code: r.error };
+      let changed = !loaded;
+      for (const row of r.rows){
+        if (row.d === null){ if (docs.delete(row.p)) changed = true; }
+        else if (JSON.stringify(docs.get(row.p)) !== JSON.stringify(row.d)){ docs.set(row.p, row.d); changed = true; }
+      }
+      since = r.now; loaded = true; if (changed) emit();
+    } catch (e){ if (!loaded) subs.forEach(s => s.err?.(e)); }
+    busy = false;
+  }
+  const start = () => { if (started) return; started = true; setTimeout(poll, 0); setInterval(poll, 10000); document.addEventListener('visibilitychange', poll); };
+  async function write(op, p, d){
+    const pin = pinGet(); if (!pin) throw { code: 'pin' };
+    const r = await post({ op, p, d, pin });
+    if (r.error){ if (r.error === 'pin'){ pinSet(''); route(); } throw { code: r.error }; }
+    if (op === 'delete') docs.delete(p); else docs.set(p, r.d); emit();
+  }
+  return {
+    collection: name => ({ onSnapshot: (cb, err) => { subs.push({ path: name, cb, err }); start(); } }),
+    doc: path => ({ set: d => write('set', path, d), delete: () => write('delete', path),
+      onSnapshot: (cb, err) => { subs.push({ doc: true, path, cb, err }); start(); } }),
+  };
+}
+$('gate').onsubmit = async ev => {
+  ev.preventDefault(); const pin = $('g-pin').value.trim(); if (!pin) return;
+  msg('g-msg', 'جارٍ التحقق…', '');
+  try { const r = await post({ op: 'list', since: Date.now(), pin });
+    if (r.role === 'teacher'){ pinSet(pin); $('g-pin').value = ''; msg('g-msg', '', ''); route(); } else msg('g-msg', 'الرمز غير صحيح.', 'err'); }
+  catch (e){ msg('g-msg', 'تعذّر الاتصال، تحقق من الإنترنت.', 'err'); }
+};
+// الصفحة المفتوحة منذ الصباح تأخذ آخر إصدار وحدها
+const BUILD = '20261208193119';
+if (BUILD !== 'dev') setInterval(async () => {
+  try {
+    const v = (await fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.text())).trim();
+    if (v && v !== BUILD && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) location.replace(location.pathname + '?v=' + v + location.hash);
+  } catch (e){}
+}, 60000);
+route();
+(async () => {
+  let db = null; try { db = await window.claude?.use?.('db'); } catch (e){}
+  if (db) return attach(db);
+  if (SCHOOL){ S.sheet = true; route(); return attach(sheetDb()); }
+  demo();
+})();
+}
+</script>
+</body>
+</html>
