@@ -302,7 +302,9 @@ function renderBoard(){
       q('.road').appendChild(pop); setTimeout(() => pop.remove(), 2100);
     }
     el.dataset.pts = s.pts;
-    if (fresh) setTimeout(() => car.style.setProperty('--p', p), 80); else car.style.setProperty('--p', p);
+    // مؤقّت الحارة الجديدة يقرأ آخر قيمة، فلا تعيد رسمةٌ أقدم السيارة إلى خط البداية
+    car._p = p;
+    if (fresh) setTimeout(() => car.style.setProperty('--p', car._p), 80); else car.style.setProperty('--p', p);
     place(box, el, i);
   });
   fit();
@@ -543,7 +545,7 @@ $('gate').onsubmit = async ev => {
   catch (e){ msg('g-msg', 'تعذّر الاتصال، تحقق من الإنترنت.', 'err'); }
 };
 // الصفحة المفتوحة منذ الصباح تأخذ آخر إصدار وحدها
-const BUILD = '20261209090233';
+const BUILD = '20261209090941';
 if (BUILD !== 'dev') setInterval(async () => {
   try {
     const v = (await fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.text())).trim();
