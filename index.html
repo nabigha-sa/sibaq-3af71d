@@ -52,6 +52,7 @@ nav a[aria-current=page]{background:var(--navy);border-color:var(--navy);color:#
 .ik.minus{background:#FCEDEA;border-color:#EBC3BE;color:#6E211A}.ik.minus b{color:var(--red)}
 .track{--ax:46px;--F:18px;display:grid;grid-template-columns:var(--ax) minmax(0,1fr) var(--ax);align-items:start;margin:10px max(2vw,10px) 14px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .axis{position:relative;height:var(--rh,520px)}
+.track.big{--ax:62px}.track.big .axis span{font-size:13px}.track.big .axis span.mj{font-size:15px}
 .axis span{position:absolute;inset-inline:0;text-align:center;bottom:calc(var(--f)*(100% - var(--F) - var(--ch,60px)));transform:translateY(50%);font:600 12px/1 var(--hd);color:var(--muted);white-space:nowrap}
 .axis span.mj{font-size:16px;font-weight:800;color:var(--navy)}
 .axis .end{bottom:auto;top:0;transform:none;height:var(--F);display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--navy)}
@@ -144,7 +145,7 @@ td.num{font:700 18px var(--hd);text-align:left;white-space:nowrap}
 .snack.err{background:var(--red)}
 .snack button{min-height:40px;padding:0 16px;border-radius:999px;border:0;background:#fff;color:var(--navy);font-weight:700;cursor:pointer;white-space:nowrap}
 @media(max-width:600px){.brand img{height:42px}.st{flex:1 1 30%;padding-inline:10px}.st.items{flex:1 1 100%;margin-inline-start:0;padding-inline:10px;border:0}.ik{font-size:13px;padding:1px 10px 1px 8px}.ik b{font-size:15px}.st b{font-size:19px}.st span{display:block;margin:0;font-size:13px}
-  .track{--ax:30px}.axis span:not(.mj):not(.end){display:none}.axis span.mj{font-size:12px}#fs{display:none}nav{width:100%}nav a{flex:1}
+  .track{--ax:30px}.track.big{--ax:44px}.axis span:not(.mj):not(.end){display:none}.axis span.mj,.track.big .axis span.mj{font-size:11px}#fs{display:none}nav{width:100%}nav a{flex:1}
   .who{flex:1 1 0}.ib{flex-basis:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
   .it{white-space:normal;padding:6px 3px;font-size:13px;line-height:1.25;text-align:center;min-height:58px}.it b{display:block;margin:0 0 3px;font-size:19px}}
 @media(prefers-reduced-motion:reduce){.car,.mc,.toast,.snack{transition:none}.car.boost::after,.car.hit,.pop,.srow .pt{animation:none!important}}
@@ -264,11 +265,14 @@ function renderBoard(){
   $('st-fin').textContent = L.filter(s => s.fin).length + ' من ' + L.length;
   const chips = (a, k, lab) => a.length ? `<div class="chips"><small>${lab}</small>${a.map(i => `<span class="ik ${k}"><b>${sgn(i.v)}</b>${esc(i.n)}</span>`).join('')}</div>` : '';
   const its = cfg().items; $('items').innerHTML = chips(its.filter(i => i.v > 0), 'plus', 'يكسب') + chips(its.filter(i => i.v < 0), 'minus', 'يُخصم');
-  const gap = target <= 600 ? 50 : 100, marks = [];
-  for (let v = gap; v < target; v += gap) marks.push(`<span class="${v % 100 ? '' : 'mj'}" style="--f:${v / target}">${fmt(v)}</span>`);
+  // نحو عشر علامات مهما طال المضمار: الخطوة 1 أو 2 أو 5 × قوة العشرة
+  const nice = x => { const m = 10 ** Math.floor(Math.log10(x)), r = x / m; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * m; };
+  const gap = nice(target / 10), marks = [];
+  for (let v = gap; v < target; v += gap) marks.push(`<span class="${v % (gap * 2) ? '' : 'mj'}" style="--f:${v / target}">${fmt(v)}</span>`);
   const ax = `<span class="end">النهاية</span><span class="mj" style="--f:1">${fmt(target)}</span>${marks.join('')}<span style="--f:0">البداية</span>`;
   $('ax-r').innerHTML = ax; $('ax-l').innerHTML = ax;
-  tr.style.setProperty('--step', (1000 / target) + '%'); tr.style.setProperty('--maj', (10000 / target) + '%');
+  tr.style.setProperty('--step', (gap / 5 / target * 100) + '%'); tr.style.setProperty('--maj', (gap * 2 / target * 100) + '%');
+  tr.classList.toggle('big', target >= 1000);
   tr.style.setProperty('--n', Math.max(L.length, 1)); box.style.setProperty('--n', Math.max(L.length, 1));
   $('how').textContent = `كل طالب يبدأ من خط البداية أسفل، وسيارته تصعد بكل نقطة يكسبها وتنزل عند الخصم. من يجمع ${fmt(target)} نقطة يصل خط النهاية.`;
   for (const [id, el] of lanes) if (!by.has(id)){ el.remove(); lanes.delete(id); }
@@ -539,7 +543,7 @@ $('gate').onsubmit = async ev => {
   catch (e){ msg('g-msg', 'تعذّر الاتصال، تحقق من الإنترنت.', 'err'); }
 };
 // الصفحة المفتوحة منذ الصباح تأخذ آخر إصدار وحدها
-const BUILD = '20261209085731';
+const BUILD = '20261209090233';
 if (BUILD !== 'dev') setInterval(async () => {
   try {
     const v = (await fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.text())).trim();
