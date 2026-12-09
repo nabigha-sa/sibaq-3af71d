@@ -215,6 +215,8 @@ td.num{font:700 18px var(--hd);text-align:left;white-space:nowrap}
 {
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// إعادة إدراج عنصر موجود تلغي انزلاقه وتفقده التركيز، فنضعه فقط إن لم يكن في مكانه
+const place = (box, el, i) => { if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); };
 const fmt = n => Math.round(n || 0).toLocaleString('en-US');
 const sgn = v => v > 0 ? '+' + v : v < 0 ? '−' + (-v) : '0';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -270,7 +272,7 @@ function renderBoard(){
   tr.style.setProperty('--n', Math.max(L.length, 1)); box.style.setProperty('--n', Math.max(L.length, 1));
   $('how').textContent = `كل طالب يبدأ من خط البداية أسفل، وسيارته تصعد بكل نقطة يكسبها وتنزل عند الخصم. من يجمع ${fmt(target)} نقطة يصل خط النهاية.`;
   for (const [id, el] of lanes) if (!by.has(id)){ el.remove(); lanes.delete(id); }
-  sorted().forEach(st => {
+  sorted().forEach((st, i) => {
     const s = by.get(st.id); let el = lanes.get(s.id), fresh = false;
     if (!el){
       fresh = true; el = document.createElement('div'); el.className = 'lane'; el.setAttribute('role', 'listitem');
@@ -297,7 +299,7 @@ function renderBoard(){
     }
     el.dataset.pts = s.pts;
     if (fresh) setTimeout(() => car.style.setProperty('--p', p), 80); else car.style.setProperty('--p', p);
-    box.appendChild(el);
+    place(box, el, i);
   });
   fit();
 }
@@ -337,7 +339,7 @@ function renderRecord(){
   $('ilist').innerHTML = items.map((x, i) => `<span class="ic ${x.v > 0 ? 'plus' : 'minus'}">${esc(x.n)} <b>${sgn(x.v)}</b><button type="button" class="x" data-idel="${i}" aria-label="حذف البند ${esc(x.n)}">حذف</button></span>`).join('');
   $('rows-empty').hidden = !(S.ready && !studs.length);
   for (const [id, el] of rows) if (!by.has(id)){ el.remove(); rows.delete(id); }
-  studs.forEach(st => {
+  studs.forEach((st, i) => {
     const s = by.get(st.id); let el = rows.get(s.id);
     if (!el){
       el = document.createElement('div'); el.className = 'srow'; el.dataset.sid = s.id;
@@ -353,7 +355,7 @@ function renderRecord(){
     if (ib.dataset.k !== key){ ib.innerHTML = btns; ib.dataset.k = key; }
     const prev = el.dataset.pts;
     if (prev !== undefined && +prev !== s.pts){ el.classList.remove('up', 'down'); void el.offsetWidth; el.classList.add(s.pts > +prev ? 'up' : 'down'); }
-    el.dataset.pts = s.pts; box.appendChild(el);
+    el.dataset.pts = s.pts; place(box, el, i);
   });
   const log = R.entries.filter(e => e.at >= day0()).sort((a, b) => b.at - a.at);
   $('log').innerHTML = log.length ? log.map(e => `<tr><td class="tm">${new Date(e.at).toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' })}</td><td>${esc(nameOf(e.sid))}</td><td>${esc(e.label)}</td><td class="num ${e.pts < 0 ? 'neg' : 'pos'}">${sgn(+e.pts)}</td><td><button type="button" class="x" data-del="${esc(e.id)}">حذف</button></td></tr>`).join('')
@@ -537,7 +539,7 @@ $('gate').onsubmit = async ev => {
   catch (e){ msg('g-msg', 'تعذّر الاتصال، تحقق من الإنترنت.', 'err'); }
 };
 // الصفحة المفتوحة منذ الصباح تأخذ آخر إصدار وحدها
-const BUILD = '20261209084647';
+const BUILD = '20261209085731';
 if (BUILD !== 'dev') setInterval(async () => {
   try {
     const v = (await fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.text())).trim();
