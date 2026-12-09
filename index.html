@@ -41,6 +41,15 @@ nav a[aria-current=page]{background:var(--navy);border-color:var(--navy);color:#
 .st small{display:block;color:var(--amber);font-weight:600;font-size:14px}
 .st b{font:700 clamp(22px,2.4vw,34px)/1.15 var(--hd);color:var(--navy)}
 .st span{color:var(--muted);font-size:15px;margin-inline-start:8px;white-space:nowrap}
+.st.items{margin-inline-start:auto;display:grid;gap:6px;align-content:center}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.chips small{display:inline-block;width:3.6em;margin:0}
+.ik{display:inline-flex;align-items:center;gap:7px;padding:2px 13px 2px 11px;border-radius:999px;border:1px solid;font-weight:600;font-size:15px;line-height:1.5;white-space:nowrap}
+.ik b{font:800 17px/1 var(--hd)}
+/* إشارة + و− تبقى يسار الرقم في صفحة عربية */
+.ik b,.it b,.pop{direction:ltr;unicode-bidi:isolate}
+.ik.plus{background:#EAF6EF;border-color:#BFE0CD;color:#0F4F2E}.ik.plus b{color:var(--green)}
+.ik.minus{background:#FCEDEA;border-color:#EBC3BE;color:#6E211A}.ik.minus b{color:var(--red)}
 .track{--ax:46px;--F:18px;display:grid;grid-template-columns:var(--ax) minmax(0,1fr) var(--ax);align-items:start;margin:10px max(2vw,10px) 14px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .axis{position:relative;height:var(--rh,520px)}
 .axis span{position:absolute;inset-inline:0;text-align:center;bottom:calc(var(--f)*(100% - var(--F) - var(--ch,60px)));transform:translateY(50%);font:600 12px/1 var(--hd);color:var(--muted);white-space:nowrap}
@@ -134,7 +143,7 @@ td.num{font:700 18px var(--hd);text-align:left;white-space:nowrap}
 .snack.on{transform:translate(-50%,0)}
 .snack.err{background:var(--red)}
 .snack button{min-height:40px;padding:0 16px;border-radius:999px;border:0;background:#fff;color:var(--navy);font-weight:700;cursor:pointer;white-space:nowrap}
-@media(max-width:600px){.brand img{height:42px}.st{flex:1 1 30%;padding-inline:10px}.st b{font-size:19px}.st span{display:block;margin:0;font-size:13px}
+@media(max-width:600px){.brand img{height:42px}.st{flex:1 1 30%;padding-inline:10px}.st.items{flex:1 1 100%;margin-inline-start:0;padding-inline:10px;border:0}.ik{font-size:13px;padding:1px 10px 1px 8px}.ik b{font-size:15px}.st b{font-size:19px}.st span{display:block;margin:0;font-size:13px}
   .track{--ax:30px}.axis span:not(.mj):not(.end){display:none}.axis span.mj{font-size:12px}#fs{display:none}nav{width:100%}nav a{flex:1}
   .who{flex:1 1 0}.ib{flex-basis:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
   .it{white-space:normal;padding:6px 3px;font-size:13px;line-height:1.25;text-align:center;min-height:58px}.it b{display:block;margin:0 0 3px;font-size:19px}}
@@ -164,6 +173,7 @@ td.num{font:700 18px var(--hd);text-align:left;white-space:nowrap}
     <div class="st"><small>في الصدارة</small><b id="st-lead">—</b><span id="st-lead-p"></span></div>
     <div class="st"><small>الأكثر تقدمًا اليوم</small><b id="st-fast">—</b><span id="st-fast-p"></span></div>
     <div class="st"><small>وصلوا خط النهاية</small><b id="st-fin">0</b></div>
+    <div class="st items" id="items" aria-label="بنود السباق ونقاطها"></div>
   </div>
   <div class="track" id="track">
     <div class="axis" id="ax-r" aria-hidden="true"></div>
@@ -250,6 +260,8 @@ function renderBoard(){
   $('st-lead').textContent = lead ? lead.name : '—'; $('st-lead-p').textContent = lead ? fmt(lead.pts) + ' نقطة' : '';
   $('st-fast').textContent = fast ? fast.name : '—'; $('st-fast-p').textContent = fast ? '+' + fmt(fast.today) + ' اليوم' : '';
   $('st-fin').textContent = L.filter(s => s.fin).length + ' من ' + L.length;
+  const chips = (a, k, lab) => a.length ? `<div class="chips"><small>${lab}</small>${a.map(i => `<span class="ik ${k}"><b>${sgn(i.v)}</b>${esc(i.n)}</span>`).join('')}</div>` : '';
+  const its = cfg().items; $('items').innerHTML = chips(its.filter(i => i.v > 0), 'plus', 'يكسب') + chips(its.filter(i => i.v < 0), 'minus', 'يُخصم');
   const gap = target <= 600 ? 50 : 100, marks = [];
   for (let v = gap; v < target; v += gap) marks.push(`<span class="${v % 100 ? '' : 'mj'}" style="--f:${v / target}">${fmt(v)}</span>`);
   const ax = `<span class="end">النهاية</span><span class="mj" style="--f:1">${fmt(target)}</span>${marks.join('')}<span style="--f:0">البداية</span>`;
@@ -295,7 +307,7 @@ function fit(){
   const cw = Math.round(Math.max(22, Math.min(44, lw * .46))), ch = Math.round(cw * 72 / 34);
   const plate = box.querySelector('.plate')?.offsetHeight || 120, top = tr.getBoundingClientRect().top + scrollY;
   tr.style.setProperty('--cw', cw + 'px'); tr.style.setProperty('--ch', ch + 'px');
-  tr.style.setProperty('--rh', Math.max(380, Math.min(1100, innerHeight - top - plate - 36)) + 'px');
+  tr.style.setProperty('--rh', Math.max(380, Math.min(1100, innerHeight - top - plate - 40 - ($('how').offsetHeight || 0))) + 'px');
 }
 
 function toast(txt){
@@ -525,7 +537,7 @@ $('gate').onsubmit = async ev => {
   catch (e){ msg('g-msg', 'تعذّر الاتصال، تحقق من الإنترنت.', 'err'); }
 };
 // الصفحة المفتوحة منذ الصباح تأخذ آخر إصدار وحدها
-const BUILD = '20261208193119';
+const BUILD = '20261209084647';
 if (BUILD !== 'dev') setInterval(async () => {
   try {
     const v = (await fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.text())).trim();
